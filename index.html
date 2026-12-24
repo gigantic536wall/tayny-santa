@@ -439,11 +439,24 @@ function guest(){
 }
 $('#help').onclick=()=>ask('Как играть?','<p>1. Введите имена минимум трёх участников. Тёзкам добавьте фамилии.</p><p>2. Проведите жеребьёвку. Каждый дарит и получает один подарок.</p><p>3. Нажмите «Копировать» рядом с именем участника и отправьте ссылку ему лично. Любой, у кого есть ссылка, может открыть этот конверт повторно.</p><p>Список доступен в этом браузере до очистки данных. Новая игра не отключает прежние ссылки.</p>','Понятно')
 window.addEventListener('hashchange',()=>location.reload())
-if(location.hash)guest()
+if(location.hash.startsWith('#move=')){
+ try{
+ const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(6)),c=>c.charCodeAt(0))))
+ history.replaceState(null,'',location.pathname)
+ const n=data.names.length
+ if(!Array.isArray(data.names)||n<3||data.names.some(x=>typeof x!=='string'||!x.trim()||x.length>60)||new Set(data.names).size!==n||!Array.isArray(data.pairs)||data.pairs.length!==n||new Set(data.pairs).size!==n||data.pairs.some((x,i)=>!Number.isInteger(x)||x===i||x<0||x>=n)||!Array.isArray(data.seen))throw Error()
+ const finish=()=>{names=data.names;pairs=data.pairs;seen=data.seen.filter(x=>Number.isInteger(x)&&x>=0&&x<n);save();choose();$('#status').textContent='Перенесено пар — '+n+'. Жеребьёвка сохранена.'}
+ const prior=JSON.parse(localStorage.getItem(key))
+ if(prior?.pairs?.length){ask('Заменить текущую игру?','<p>В этом браузере уже есть игра. Заменить её перенесённой?</p>','Заменить',finish);$('#no').onclick=()=>location.reload()}else finish()
+ }catch{panel.textContent='Не удалось перенести игру. Откройте её на прежнем сайте.'}
+}
+else if(location.hash)guest()
+
 else{
 try{let state=JSON.parse(localStorage.getItem(key));if(state)({names,pairs,seen}=state)}catch{}
 pairs.length?choose():setup()
 }
 </script></html>
+
 
 
