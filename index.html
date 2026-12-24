@@ -416,6 +416,29 @@ function choose(){
  }
  $('#options').append(b)
  })
+ const reroll=document.createElement('button')
+ reroll.className='add';reroll.textContent='Новая жеребьёвка для всех'
+ $('#options').before(reroll)
+ reroll.onclick=()=>{
+ ask('Новая жеребьёвка','<p>У каждого изменится получатель. Прежние ссылки продолжат работать. Отправьте всем новые.</p><p>Кого добавить в игру? Если состав прежний, оставьте поле пустым.</p><input id="join" class="pick" autocomplete="off" maxlength="60" aria-label="Добавить в игру" placeholder="Имя нового участника"><p role="alert" id="notice"></p>','Перемешать всех',()=>{})
+ $('#join').focus()
+ $('#yes').onclick=()=>{
+ const name=$('#join').value.trim().replace(/\s+/g,' ')
+ const norm=x=>x.toLowerCase().replaceAll('ё','е')
+ if(name&&names.some(x=>norm(x)===norm(name))){$('#notice').textContent='Такое имя уже есть.';return}
+ const list=name?[...names,name]:names.slice()
+ let next
+ do{next=draw(list.length)}while(pairs.some((v,i)=>next[i]===v))
+ try{
+ const prev=JSON.parse(localStorage.getItem(key))
+ if(JSON.stringify(prev.names)!==JSON.stringify(names)||JSON.stringify(prev.pairs)!==JSON.stringify(pairs))throw Error()
+ localStorage.setItem(key,JSON.stringify({names:list,pairs:next,seen:[]}))
+ }catch{$('#notice').textContent='Обновите страницу и повторите попытку.';return}
+ names=list;pairs=next;seen=[];modal.close();choose()
+ $('#status').textContent='Готово! Участников — '+names.length+'. У всех новые получатели. Отправьте каждому новую ссылку.'
+ }
+ }
+
  const extra=document.createElement('button')
  extra.className='back';extra.textContent='Добавить участника'
  $('#reset').before(extra)
@@ -482,6 +505,7 @@ try{let state=JSON.parse(localStorage.getItem(key));if(state)({names,pairs,seen}
 pairs.length?choose():setup()
 }
 </script></html>
+
 
 
 
