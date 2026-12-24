@@ -416,6 +416,30 @@ function choose(){
  }
  $('#options').append(b)
  })
+ const extra=document.createElement('button')
+ extra.className='back';extra.textContent='Добавить участника'
+ $('#reset').before(extra)
+ extra.onclick=()=>{
+ ask('Добавить участника','<p>Имя нового участника</p><input id="late" maxlength="60" aria-label="Новое имя" autocomplete="off" class="pick"><p>Кто будет дарить ему подарок?</p><select class="pick" id="giver" aria-label="Даритель"></select><p>Только этому дарителю понадобится новая ссылка. Новый участник получит его прежнюю ссылку. Остальные ссылки сохранятся.</p><p id="issue" role="alert"></p>','Добавить',()=>{})
+ names.forEach((v,i)=>$('#giver').add(new Option(v,i)))
+ $('#late').focus()
+ $('#yes').onclick=()=>{
+ const name=$('#late').value.trim().replace(/\s+/g,' '),i=$('#giver').selectedIndex
+ const norm=v=>v.toLowerCase().replaceAll('ё','е')
+ if(!name||names.some(v=>norm(v)===norm(name))){$('#issue').textContent='Введите новое имя без повторов.';return}
+ try{
+ const prior=JSON.parse(localStorage.getItem(key))
+ if(JSON.stringify(prior.pairs)!==JSON.stringify(pairs)||JSON.stringify(prior.names)!==JSON.stringify(names))throw Error()
+ const next={names:[...names,name],pairs:[...pairs,pairs[i]],seen:prior.seen.filter(j=>j!==i)}
+ next.pairs[i]=names.length
+ localStorage.setItem(key,JSON.stringify(next))
+ ;({names,pairs,seen}=next)
+ }catch{$('#issue').textContent='Не удалось сохранить. Обновите страницу.';return}
+ modal.close();choose()
+ $('#status').textContent='Скопируйте ссылки для двоих — '+names[i]+' и '+name+'. Остальные ссылки не изменились.'
+ }
+ }
+
  $('#reset').onclick=reset
 }
 function guest(){
@@ -438,6 +462,7 @@ function guest(){
  }catch{panel.innerHTML='<h2>Ссылка повреждена</h2><p>Попросите организатора прислать её ещё раз.</p>'}
 }
 $('#help').onclick=()=>ask('Как играть?','<p>1. Введите имена минимум трёх участников. Тёзкам добавьте фамилии.</p><p>2. Проведите жеребьёвку. Каждый дарит и получает один подарок.</p><p>3. Нажмите «Копировать» рядом с именем участника и отправьте ссылку ему лично. Любой, у кого есть ссылка, может открыть этот конверт повторно.</p><p>Список доступен в этом браузере до очистки данных. Новая игра не отключает прежние ссылки.</p>','Понятно')
+window.addEventListener('storage',e=>{if(e.key===key&&!location.hash)location.reload()})
 window.addEventListener('hashchange',()=>location.reload())
 if(location.hash.startsWith('#move=')){
  try{
@@ -457,6 +482,7 @@ try{let state=JSON.parse(localStorage.getItem(key));if(state)({names,pairs,seen}
 pairs.length?choose():setup()
 }
 </script></html>
+
 
 
 
